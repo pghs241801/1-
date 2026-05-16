@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>한국 인터넷 이용자 현황 대시보드</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&family=Noto+Sans+KR:wght@300;400;600;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --surface2: #1a2236;
+    --border: #1e3a5f;
+    --accent1: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #f59e0b;
+    --accent4: #10b981;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --glow: 0 0 20px rgba(0, 212, 255, 0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    margin-bottom: 40px;
+    animation: fadeDown 0.8s ease both;
+  }
+
+  .header-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(124,58,237,0.15));
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 20px;
+    font-size: 12px;
+    color: var(--accent1);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-family: 'Nanum Gothic', sans-serif;
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 800;
+    background: linear-gradient(135deg, #ffffff 0%, var(--accent1) 50%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+
+  .subtitle {
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 300;
+    letter-spacing: 1px;
+  }
+
+  /* Tab Navigation */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 32px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 8px;
+    animation: fadeUp 0.8s 0.2s ease both;
+    overflow-x: auto;
+  }
+
+  .tab-btn {
+    flex: 1;
+    min-width: 120px;
+    padding: 12px 20px;
+    background: transparent;
+    border: none;
+    border-radius: 10px;
+    color: var(--text-muted);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+  }
+
+  .tab-btn.active {
+    background: linear-gradient(135deg, rgba(0,212,255,0.2), rgba(124,58,237,0.2));
+    color: var(--accent1);
+    box-shadow: inset 0 0 0 1px var(--accent1);
+  }
+
+  .tab-btn:hover:not(.active) {
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  /* Tab Content */
+  .tab-content { display: none; animation: fadeUp 0.5s ease both; }
+  .tab-content.active { display: block; }
+
+  /* Stat Cards */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--glow);
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--card-color, var(--accent1));
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-size: 26px;
+    font-weight: 900;
+    color: var(--card-color, var(--accent1));
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .stat-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .stat-trend {
+    position: absolute;
+    top: 20px; right: 20px;
+    font-size: 18px;
+  }
+
+  /* Chart Cards */
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.7s ease both;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .chart-card::after {
+    content: '';
+    position: absolute;
+    top: -100px; right: -100px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,212,255,0.05), transparent 70%);
+    pointer-events: none;
+  }
+
+  .chart-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .chart-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .chart-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .chart-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-btn {
+    padding: 6px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+    transition: all 0.2s;
+  }
+
+  .ctrl-btn.active, .ctrl-btn:hover {
+    border-color: var(--accent1);
+    color: var(--accent1);
+    background: rgba(0,212,255,0.1);
+  }
+
+  canvas { max-height: 420px; }
+
+  /* Two-column layout */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 24px;
+  }
+
+  @media (max-width: 768px) {
+    .two-col { grid-template-columns: 1fr; }
+  }
+
+  /* Data Table */
+  .table-wrapper {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th {
+    background: var(--surface2);
+    color: var(--accent1);
+    padding: 12px 16px;
+    text-align: center;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 10px 16px;
+    text-align: center;
+    border-bottom: 1px solid rgba(30,58,95,0.5);
+    transition: background 0.2s;
+    white-space: nowrap;
+  }
+
+  tr:hover td { background: rgba(0,212,255,0.05); }
+
+  td.highlight { color: var(--accent1); font-weight: 700; }
+  td.year { color: var(--accent3); font-weight: 700; }
+
+  .data-bar {
+    display: inline-block;
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent1), var(--accent2));
+    vertical-align: middle;
+    margin-left: 8px;
+    min-width: 4px;
+    transition: width 0.5s ease;
+  }
+
+  /* Insight Cards */
+  .insights-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .insight-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    position: relative;
+  }
+
+  .insight-icon {
+    font-size: 28px;
+    margin-bottom: 10px;
+  }
+
+  .insight-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent1);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .insight-text {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.7;
+  }
+
+  .insight-text strong { color: var(--text); }
+
+  /* Year Selector */
+  .year-selector {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .year-btn {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-size: 13px;
+    cursor: pointer;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+
+  .year-btn.active {
+    border-color: var(--accent3);
+    color: var(--accent3);
+    background: rgba(245,158,11,0.1);
+  }
+
+  /* Animations */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--surface); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Rank badge */
+  .rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    font-size: 11px;
+    font-weight: 700;
+    margin-right: 6px;
+  }
+
+  .rank-1 { background: #ffd700; color: #000; }
+  .rank-2 { background: #c0c0c0; color: #000; }
+  .rank-3 { background: #cd7f32; color: #fff; }
+  .rank-other { background: var(--surface2); color: var(--text-muted); }
+
+  footer {
+    text-align: center;
+    padding: 32px 0 16px;
+    color: var(--text-muted);
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+    margin-top: 40px;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="header-badge">📡 DATA DASHBOARD</div>
+    <h1>한국 인터넷 이용자 현황</h1>
+    <p class="subtitle">2021–2025 · 지역별 &amp; 연령별 분석 · 단위: 천 명</p>
+  </header>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('overview')">📊 종합 개요</button>
+    <button class="tab-btn" onclick="switchTab('region')">🗺️ 지역별 분석</button>
+    <button class="tab-btn" onclick="switchTab('age')">👥 연령별 분석</button>
+    <button class="tab-btn" onclick="switchTab('data')">📋 원본 데이터</button>
+    <button class="tab-btn" onclick="switchTab('insight')">💡 인사이트</button>
+  </div>
+
+  <!-- ==================== 종합 개요 ==================== -->
+  <div id="tab-overview" class="tab-content active">
+    <div class="stats-grid">
+      <div class="stat-card" style="--card-color: #00d4ff; animation-delay:0.1s">
+        <div class="stat-trend">📈</div>
+        <div class="stat-label">2025 전국 총 이용자</div>
+        <div class="stat-value" id="totalUsers">-</div>
+        <div class="stat-sub">단위: 천 명</div>
+      </div>
+      <div class="stat-card" style="--card-color: #7c3aed; animation-delay:0.2s">
+        <div class="stat-trend">🏆</div>
+        <div class="stat-label">최다 이용 지역 (2025)</div>
+        <div class="stat-value" id="topRegion">경기</div>
+        <div class="stat-sub">13,308천 명</div>
+      </div>
+      <div class="stat-card" style="--card-color: #f59e0b; animation-delay:0.3s">
+        <div class="stat-trend">👴</div>
+        <div class="stat-label">최다 이용 연령대 (2025)</div>
+        <div class="stat-value">50대</div>
+        <div class="stat-sub">8,615천 명</div>
+      </div>
+      <div class="stat-card" style="--card-color: #10b981; animation-delay:0.4s">
+        <div class="stat-trend">📉</div>
+        <div class="stat-label">가장 큰 변화 연령대</div>
+        <div class="stat-value">70대+</div>
+        <div class="stat-sub">+70.6% (2021→2025)</div>
+      </div>
+      <div class="stat-card" style="--card-color: #f43f5e; animation-delay:0.5s">
+        <div class="stat-trend">🔻</div>
+        <div class="stat-label">감소 추세 연령대</div>
+        <div class="stat-value">10대미만</div>
+        <div class="stat-sub">-19.0% (2021→2025)</div>
+      </div>
+    </div>
+
+    <div class="chart-card" style="animation-delay:0.3s">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">지역별 인터넷 이용자 추이</div>
+          <div class="chart-desc">2021–2025 주요 지역 비교 (천 명)</div>
+        </div>
+        <div class="chart-controls">
+          <button class="ctrl-btn active" onclick="setRegionMode('line', this)">선 그래프</button>
+          <button class="ctrl-btn" onclick="setRegionMode('bar', this)">막대 그래프</button>
+        </div>
+      </div>
+      <canvas id="overviewRegionChart"></canvas>
+    </div>
+
+    <div class="two-col">
+      <div class="chart-card" style="animation-delay:0.4s">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">2025년 지역별 비율</div>
+            <div class="chart-desc">도넛 차트</div>
+          </div>
+        </div>
+        <canvas id="regionPieChart"></canvas>
+      </div>
+      <div class="chart-card" style="animation-delay:0.5s">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">연령별 인터넷 이용자 추이</div>
+            <div class="chart-desc">2021–2025 전체 연령 (천 명)</div>
+          </div>
+        </div>
+        <canvas id="overviewAgeChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 지역별 분석 ==================== -->
+  <div id="tab-region" class="tab-content">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">지역별 인터넷 이용자 추이 (전체)</div>
+          <div class="chart-desc">13개 지역 2021–2025년 변화 추이</div>
+        </div>
+        <div class="chart-controls">
+          <button class="ctrl-btn active" onclick="setRegionAllMode('line', this)">선 그래프</button>
+          <button class="ctrl-btn" onclick="setRegionAllMode('bar', this)">누적 막대</button>
+        </div>
+      </div>
+      <canvas id="regionAllChart"></canvas>
+    </div>
+
+    <div class="two-col">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">연도별 지역 순위</div>
+            <div class="chart-desc">특정 연도 이용자 수 순위</div>
+          </div>
+        </div>
+        <div class="year-selector" id="regionYearSelector"></div>
+        <canvas id="regionRankChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">증감률 히트맵</div>
+            <div class="chart-desc">연도 대비 지역별 변화율 (%)</div>
+          </div>
+        </div>
+        <canvas id="regionChangeChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">지역별 이용자 수 랭킹 테이블</div>
+          <div class="chart-desc">2025년 기준 내림차순 정렬</div>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table id="regionRankTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 연령별 분석 ==================== -->
+  <div id="tab-age" class="tab-content">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">연령별 인터넷 이용자 추이 (전체)</div>
+          <div class="chart-desc">8개 연령대 2021–2025년 변화 추이</div>
+        </div>
+        <div class="chart-controls">
+          <button class="ctrl-btn active" onclick="setAgeMode('line', this)">선 그래프</button>
+          <button class="ctrl-btn" onclick="setAgeMode('bar', this)">막대 그래프</button>
+          <button class="ctrl-btn" onclick="setAgeMode('radar', this)">레이더</button>
+        </div>
+      </div>
+      <canvas id="ageAllChart"></canvas>
+    </div>
+
+    <div class="two-col">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">연도별 연령 구조 변화</div>
+            <div class="chart-desc">100% 누적 막대 (비율)</div>
+          </div>
+        </div>
+        <canvas id="ageStackChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">연령별 증감률 비교</div>
+            <div class="chart-desc">2021년 대비 2025년 변화율 (%)</div>
+          </div>
+        </div>
+        <canvas id="ageGrowthChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">연령대별 상세 데이터</div>
+          <div class="chart-desc">시각화 바 포함</div>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table id="ageTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 원본 데이터 ==================== -->
+  <div id="tab-data" class="tab-content">
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">지역별 인터넷 이용자수 원본 데이터</div>
+          <div class="chart-desc">단위: 천 명</div>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table id="rawRegionTable"></table>
+      </div>
+    </div>
+    <div class="chart-card" style="margin-top:24px">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">연령별 인터넷 이용자수 원본 데이터</div>
+          <div class="chart-desc">단위: 천 명</div>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table id="rawAgeTable"></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 인사이트 ==================== -->
+  <div id="tab-insight" class="tab-content">
+    <div class="insights-grid" id="insightGrid"></div>
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">고령층 인터넷 이용 급증 추세</div>
+          <div class="chart-desc">60대 & 70대 이상 연도별 이용자 수 (천 명)</div>
+        </div>
+      </div>
+      <canvas id="elderlyChart"></canvas>
+    </div>
+    <div class="chart-card" style="margin-top:24px">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">수도권 vs 비수도권 비교</div>
+          <div class="chart-desc">서울+인천+경기 vs 나머지 지역 합계</div>
+        </div>
+      </div>
+      <canvas id="metroChart"></canvas>
+    </div>
+  </div>
+
+  <footer>데이터 출처: 업로드된 CSV 파일 | 단위: 천 명 | 제작: Claude AI Dashboard</footer>
+</div>
+
+<script>
+// ==================== RAW DATA ====================
+const years = [2021, 2022, 2023, 2024, 2025];
+
+const regionData = {
+  '서울':   [8761, 8541, 8588, 8728, 8745],
+  '부산':   [3138, 3108, 3060, 3013, 3044],
+  '대구':   [2213, 2226, 2273, 2265, 2205],
+  '인천':   [2726, 2726, 2729, 2847, 2853],
+  '광주':   [1385, 1419, 1385, 1377, 1396],
+  '대전':   [1348, 1359, 1392, 1409, 1389],
+  '울산':   [1087, 1070, 1054, 1031, 1019],
+  '경기':   [12525, 12501, 12642, 13061, 13308],
+  '강원':   [1222, 1248, 1367, 1331, 1375],
+  '충청':   [3766, 3816, 3949, 3937, 3953],
+  '전라':   [3067, 3120, 3200, 3224, 3212],
+  '경상':   [5496, 5477, 5506, 5355, 5334],
+  '제주':   [584, 637, 601, 612, 612]
+};
+
+const ageData = {
+  '10대 미만': [2712, 2573, 2353, 2282, 2196],
+  '10대':      [4583, 4564, 4547, 4523, 4538],
+  '20대':      [6903, 6711, 6458, 6345, 6135],
+  '30대':      [7039, 6847, 6793, 6880, 6973],
+  '40대':      [8194, 8056, 7950, 7802, 7696],
+  '50대':      [8503, 8465, 8494, 8600, 8615],
+  '60대':      [6577, 6777, 7143, 7385, 7502],
+  '70대 이상': [2804, 3255, 4009, 4371, 4790]
+};
+
+// Color palettes
+const regionColors = [
+  '#00d4ff','#7c3aed','#f59e0b','#10b981','#f43f5e',
+  '#8b5cf6','#06b6d4','#84cc16','#fb923c','#a78bfa',
+  '#34d399','#fbbf24','#e879f9'
+];
+
+const ageColors = [
+  '#00d4ff','#7c3aed','#f59e0b','#10b981',
+  '#f43f5e','#8b5cf6','#06b6d4','#fb923c'
+];
+
+// Chart.js defaults
+Chart.defaults.color = '#64748b';
+Chart.defaults.font.family = "'Noto Sans KR', sans-serif";
+Chart.defaults.font.size = 12;
+
+const gridStyle = {
+  color: 'rgba(30,58,95,0.5)',
+  lineWidth: 1
+};
+
+function makeLineDatasets(data, colors, keys) {
+  return keys.map((k, i) => ({
+    label: k,
+    data: data[k],
+    borderColor: colors[i % colors.length],
+    backgroundColor: colors[i % colors.length] + '22',
+    borderWidth: 2.5,
+    pointRadius: 5,
+    pointHoverRadius: 8,
+    tension: 0.35,
+    fill: false
+  }));
+}
+
+function makeBarDatasets(data, colors, keys) {
+  return keys.map((k, i) => ({
+    label: k,
+    data: data[k],
+    backgroundColor: colors[i % colors.length] + 'cc',
+    borderColor: colors[i % colors.length],
+    borderWidth: 1,
+    borderRadius: 4
+  }));
+}
+
+// ==================== CHARTS ====================
+
+// Overview Region Chart
+let overviewRegionChart;
+function buildOverviewRegionChart() {
+  const ctx = document.getElementById('overviewRegionChart').getContext('2d');
+  const keys = Object.keys(regionData);
+  overviewRegionChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: years,
+      datasets: makeLineDatasets(regionData, regionColors, keys)
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { position: 'top', labels: { color: '#94a3b8', boxWidth: 12, padding: 16 } },
+        tooltip: { backgroundColor: '#111827', borderColor: '#1e3a5f', borderWidth: 1 }
+      },
+      scales: {
+        x: { grid: gridStyle, ticks: { color: '#64748b' } },
+        y: { grid: gridStyle, ticks: { color: '#64748b' }, title: { display: true, text: '이용자 수 (천 명)', color: '#64748b' } }
+      }
+    }
+  });
+}
+
+function setRegionMode(type, btn) {
+  document.querySelectorAll('.ctrl-btn').forEach(b => {
+    if (btn.closest('.chart-card') === b.closest('.chart-card')) b.classList.remove('active');
+  });
+  btn.classList.add('active');
+  const keys = Object.keys(regionData);
+  overviewRegionChart.data.datasets = type === 'line'
+    ? makeLineDatasets(regionData, regionColors, keys)
+    : makeBarDatasets(regionData, regionColors, keys);
+  overviewRegionChart.config.type = type;
+  overviewRegionChart.update();
+}
+
+// Region Pie
+function buildRegionPieChart() {
+  const ctx = document.getElementById('regionPieChart').getContext('2d');
+  const keys = Object.keys(regionData);
+  const vals = keys.map(k => regionData[k][4]);
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: keys,
+      datasets: [{ data: vals, backgroundColor: regionColors.map(c => c + 'cc'), borderColor: '#0a0f1e', borderWidth: 2 }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'right', labels: { color: '#94a3b8', boxWidth: 12, padding: 12, font: { size: 11 } } },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` ${ctx.label}: ${ctx.raw.toLocaleString()}천 명 (${((ctx.raw / vals.reduce((a,b)=>a+b,0))*100).toFixed(1)}%)`
+          }
+        }
+      }
+    }
+  });
+}
+
+// Overview Age Chart
+function buildOverviewAgeChart() {
+  const ctx = document.getElementById('overviewAgeChart').getContext('2d');
+  const keys = Object.keys(ageData);
+  new Chart(ctx, {
+    type: 'line',
+    data: { labels: years, datasets: makeLineDatasets(ageData, ageColors, keys) },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { position: 'top', labels: { color: '#94a3b8', boxWidth: 12, padding: 12, font: { size: 11 } } },
+        tooltip: { backgroundColor: '#111827', borderColor: '#1e3a5f', borderWidth: 1 }
+      },
+      scales: {
+        x: { grid: gridStyle, ticks: { color: '#64748b' } },
+        y: { grid: gridStyle, ticks: { color: '#64748b' } }
+      }
+    }
+  });
+}
+
+// Region All Chart
+let regionAllChart;
+function buildRegionAllChart() {
+  const ctx = document.getElementById('regionAllChart').getContext('2d');
+  const keys = Object.keys(regionData);
+  regionAllChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: years, datasets: makeLineDatasets(regionData, regionColors, keys) },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { position: 'top', labels: { color: '#94a3b8', boxWidth: 12, padding: 16 } },
+        tooltip: { backgroundColor: '#111827', borderColor: '#1e3a5f', borderWidth: 1 }
+      },
+      scales: {
+        x: { grid: gridStyle, ticks: { color: '#64748b' } },
+        y: { grid: gridStyle, ticks: { color: '#64748b' }, title: { display: true, text: '이용자 수 (천 명)', color: '#64748b' } }
+      }
+    }
+  });
+}
+
+function setRegionAllMode(type, btn) {
+  document.querySelectorAll('#tab-region .chart-controls .ctrl-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const keys = Object.keys(regionData);
+  if (type === 'bar') {
+    regionAllChart.data.datasets = makeBarDatasets(regionData, regionColors, keys).map(ds => ({ ...ds, stack: 'stack' }));
+    regionAllChart.config.type = 'bar';
+    regionAllChart.options.scales.x.stacked = true;
+    regionAllChart.options.scales.y.stacked = true;
+  } else {
+    regionAllChart.data.datasets = makeLineDatasets(regionData, regionColors, keys);
+    regionAllChart.config.type = 'line';
+    regionAllChart.options.scales.x.stacked = false;
+    regionAllChart.options.scales.y.stacked = false;
+  }
+  regionAllChart.update();
+}
+
+// Region Rank Chart
+let regionRankChart;
+let selectedRegionYear = 2025;
+function buildRegionYearSelector() {
+  const container = document.getElementById('regionYearSelector');
+  years.forEach(y => {
+    const btn = document.createElement('button');
+    btn.className = 'year-btn' + (y === 2025 ? ' active' : '');
+    btn.textContent = y + '년';
+    btn.onclick = () => {
+      document.querySelectorAll('#regionYearSelector .year-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedRegionYear = y;
+      updateRegionRankChart();
+    };
+    container.appendChild(btn);
+  });
+}
+
+function updateRegionRankChart() {
+  const yIdx = years.indexOf(selectedRegionYear);
+  const keys = Object.keys(regionData);
+  const pairs = keys.map((k, i) => ({ label: k, val: regionData[k][yIdx], color: regionColors[i] }));
+  pairs.sort((a, b) => b.val - a.val);
+  regionRankChart.data.labels = pairs.map(p => p.label);
+  regionRankChart.data.datasets[0].data = pairs.map(p => p.val);
+  regionRankChart.data.datasets[0].backgroundColor = pairs.map(p => p.color + 'cc');
+  regionRankChart.data.datasets[0].borderColor = pairs.map(p => p.color);
+  regionRankChart.update();
+}
+
+function buildRegionRankChart() {
+  const ctx = document.getElementById('regionRankChart').getContext('2d');
+  regionRankChart = new Chart(ctx, {
+    type: 'bar',
+    data: { labels: [], datasets: [{ label: '이용자 수', data: [], backgroundColor: [], borderColor: [], borderWidth: 1, borderRadius: 6 }] },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.raw.toLocaleString()} 천 명` } }
+      },
+      scales: {
+        x: { grid: gridStyle, ticks: { color: '#64748b' } },
+        y: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+      }
+    }
+  });
+  buildRegionYearSelector();
+  updateRegionRankChart();
+}
+
+// Region Change Chart
+function buildRegionChangeChart() {
+  const ctx = document.getElementById('regionChangeChart').getContext('2d');
+  const keys = Object.keys(regionData);
+  const changeLabels = ['21→22', '22→23', '23→24', '24→25'];
+  const datasets = keys.map((k, i) => ({
+    label: k,
+    data: years.slice(1).map((_, j) => {
+      const prev = regionData[k][j], curr = regionData[k][j+1];
+      return +((curr - prev) / prev * 100).toFixed(2);
+    }),
+    borderColor: regionColors[i],
+    backgroundColor: regionColors[i] + '22',
+    borderWidth: 2,
+    pointRadius: 4,
+    tension: 0.3
+  }));
+  new Chart(ctx, {
+    type: 'line',
+    data: { labels: changeLabels, datasets },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { position: 'top', labels: { color: '#94a3b8', boxWidth: 10, font: { size: 10 } } } },
+      scales: {
+        x: { grid: gridStyle, ticks: { color: '#64748b' } },
+        y: { grid: gridStyle, ticks: { color: '#64748b', callback: v => v + '%' },
+          title: { display: true, text: '변화율 (%)', color: '#64748b' } }
+      }
+    }
+  });
+}
+
+// Region Rank Table
+function buildRegionRankTable() {
+  const keys = Object.keys(regionData);
+  const maxVal = Math.max(...keys.map(k => regionData[k][4]));
+  const pairs = keys.map((k, i) => ({ label: k, vals: regionData[k], color: regionColors[i] }));
+  pairs.sort((a, b) => b.vals[4] - a.vals[4]);
+
+  let html = '<thead><tr><th>순위</th><th>지역</th>';
+  years.forEach(y => html += `<th>${y}년</th>`);
+  html += '<th>2025 점유율</th></tr></thead><tbody>';
+
+  const total2025 = keys.reduce((sum, k) => sum + regionData[k][4], 0);
+  pairs.forEach((p, rank) => {
+    const r = rank + 1;
+    const rankClass = r <= 3 ? `rank-${r}` : 'rank-other';
+    const share = (p.vals[4] / total2025 * 100).toFixed(1);
+    const barW = Math.round(p.vals[4] / maxVal * 80);
+    html += `<tr>
+      <td><span class="rank-badge ${rankClass}">${r}</span></td>
+      <td style="color:${p.color};font-weight:700">${p.label}</td>`;
+    p.vals.forEach(v => html += `<td>${v.toLocaleString()}</td>`);
+    html += `<td>${share}%<span class="data-bar" style="width:${barW}px;background:${p.color}"></span></td>
+    </tr>`;
+  });
+  html += '</tbody>';
+  document.getElementById('regionRankTable').innerHTML = html;
+}
+
+// Age All Chart
+let ageAllChart;
+function buildAgeAllChart() {
+  const ctx = document.getElementById('ageAllChart').getContext('2d');
+  const keys = Object.keys(ageData);
+  ageAllChart = new Chart(ctx, {
+    type: 'line',
+    data: { labels: years, datasets: makeLineDatasets(ageData, ageColors, keys) },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { position: 'top', labels: { color: '#94a3b8', boxWidth: 12, padding: 16 } },
+        tooltip: { backgroundColor: '#111827', borderColor: '#1e3a5f', borderWidth: 1 }
+      },
+      scales: {
+        x: { grid: gridStyle, ticks: { color: '#64748b' } },
+        y: { grid: gridStyle, ticks: { color: '#64748b' }, title: { display: true, text: '이용자 수 (천 명)', color: '#64748b' } }
+      }
+    }
+  });
+}
+
+function setAgeMode(type, btn) {
+  document.querySelectorAll('#tab-age .chart-controls .ctrl-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const keys = Object.keys(ageData);
+
+  if (type === 'radar') {
+    const radarDatasets = years.map((y, yi) => ({
+      label: y + '년',
+      data: keys.map(k => ageData[k][yi]),
+      borderColor: regionColors[yi],
+      backgroundColor: regionColors[yi] + '22',
+      borderWidth: 2
+    }));
+    ageAllChart.config.type = 'radar';
+    ageAllChart.data.labels = keys;
+    ageAllChart.data.datasets = radarDatasets;
+    ageAllChart.options.scales = {};
+  } else {
+    ageAllChart.config.type = type;
+    ageAllChart.data.labels = years;
+    ageAllChart.data.datasets = type === 'line'
+      ? makeLineDatasets(ageData, ageColors, keys)
+      : makeBarDatasets(ageData, ageColors, keys);
+    ageAllChart.options.scales = {
+      x: { grid: gridStyle, ticks: { color: '#64748b' } },
+      y: { grid: gridStyle, ticks: { color: '#64748b' } }
+    };
+  }
+  ageAllChart.update();
+}
+
+// Age Stack Chart (100%)
+function buildAgeStackChart() {
+  const ctx = document.getElementById('ageStackChart').getContext('2d');
+  const keys = Object.keys(ageData);
+  // Compute totals per year
+  const totals = years.map((_, yi) => keys.reduce((sum, k) => sum + ageData[k][yi], 0));
+  const datasets = keys.map((k, i) => ({
+    label: k,
+    data: years.map((_, yi) => +((ageData[k][yi] / totals[yi]) * 100).toFixed(2)),
+    backgroundColor: ageColors[i] + 'cc',
+    borderColor: ageColors[i],
+    borderWidth: 1,
+    stack: 'stack'
+  }));
+  new Chart(ctx, {
+    type: 'bar',
+    data: { labels: years, datasets },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'top', labels: { color: '#94a3b8', boxWidth: 12, font: { size: 11 } } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}%` } }
+      },
+      scales: {
+        x: { stacked: true, grid: { display: false }, ticks: { color: '#64748b' } },
+        y: { stacked: true, grid: gridStyle, ticks: { color: '#64748b', callback: v => v + '%' }, max: 100 }
+      }
+    }
+  });
+}
+
+// Age Growth Chart
+function buildAgeGrowthChart() {
+  const ctx = document.getElementById('ageGrowthChart').getContext('2d');
+  const keys = Object.keys(ageData);
+  const growths = keys.map(k => +((ageData[k][4] - ageData[k][0]) / ageData[k][0] * 100).toFixed(2));
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: keys,
+      datasets: [{
+        label: '2021→2025 증감률 (%)',
+        data: growths,
+        backgroundColor: growths.map(g => g >= 0 ? '#10b981cc' : '#f43f5ecc'),
+        borderColor: growths.map(g => g >= 0 ? '#10b981' : '#f43f5e'),
+        borderWidth: 1,
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.raw > 0 ? '+' : ''}${ctx.raw}%` } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#94a3b8' } },
+        y: { grid: gridStyle, ticks: { color: '#64748b', callback: v => v + '%' } }
+      }
+    }
+  });
+}
+
+// Age Table
+function buildAgeTable() {
+  const keys = Object.keys(ageData);
+  const maxVal = Math.max(...keys.flatMap(k => ageData[k]));
+  let html = '<thead><tr><th>연령대</th>';
+  years.forEach(y => html += `<th>${y}년</th>`);
+  html += '<th>증감률 (21→25)</th></tr></thead><tbody>';
+  keys.forEach((k, i) => {
+    const growth = ((ageData[k][4] - ageData[k][0]) / ageData[k][0] * 100).toFixed(1);
+    const barW = Math.round(ageData[k][4] / maxVal * 70);
+    html += `<tr>
+      <td style="color:${ageColors[i]};font-weight:700">${k}</td>`;
+    ageData[k].forEach(v => html += `<td>${v.toLocaleString()}</td>`);
+    const isPos = +growth >= 0;
+    html += `<td style="color:${isPos ? '#10b981' : '#f43f5e'};font-weight:700">
+      ${isPos ? '+' : ''}${growth}%
+      <span class="data-bar" style="width:${Math.abs(barW)}px;background:${isPos ? '#10b981' : '#f43f5e'}"></span>
+    </td></tr>`;
+  });
+  html += '</tbody>';
+  document.getElementById('ageTable').innerHTML = html;
+}
+
+// Raw Tables
+function buildRawTables() {
+  // Region
+  const rKeys = Object.keys(regionData);
+  let rHtml = '<thead><tr><th>연도</th>' + rKeys.map(k => `<th>${k}</th>`).join('') + '</tr></thead><tbody>';
+  years.forEach((y, yi) => {
+    rHtml += `<tr><td class="year">${y}</td>` + rKeys.map(k => `<td>${regionData[k][yi].toLocaleString()}</td>`).join('') + '</tr>';
+  });
+  document.getElementById('rawRegionTable').innerHTML = rHtml + '</tbody>';
+
+  // Age
+  const aKeys = Object.keys(ageData);
+  let aHtml = '<thead><tr><th>연도</th>' + aKeys.map(k => `<th>${k}</th>`).join('') + '</tr></thead><tbody>';
+  years.forEach((y, yi) => {
+    aHtml += `<tr><td class="year">${y}</td>` + aKeys.map(k => `<td>${ageData[k][yi].toLocaleString()}</td>`).join('') + '</tr>';
+  });
+  document.getElementById('rawAgeTable').innerHTML = aHtml + '</tbody>';
+}
+
+// Elderly Chart
+function buildElderlyChart() {
+  const ctx = document.getElementById('elderlyChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: years,
+      datasets: [
+        {
+          label: '60대',
+          data: ageData['60대'],
+          borderColor: '#06b6d4', backgroundColor: '#06b6d422',
+          borderWidth: 3, pointRadius: 6, tension: 0.35
+        },
+        {
+          label: '70대 이상',
+          data: ageData['70대 이상'],
+          borderColor: '#f59e0b', backgroundColor: '#f59e0b22',
+          borderWidth: 3, pointRadius: 6, tension: 0.35
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: '#94a3b8' } } },
+      scales: {
+        x: { grid: gridStyle, ticks: { color: '#64748b' } },
+        y: { grid: gridStyle, ticks: { color: '#64748b' }, title: { display: true, text: '이용자 수 (천 명)', color: '#64748b' } }
+      }
+    }
+  });
+}
+
+// Metro Chart
+function buildMetroChart() {
+  const ctx = document.getElementById('metroChart').getContext('2d');
+  const metro = years.map((_, yi) => regionData['서울'][yi] + regionData['인천'][yi] + regionData['경기'][yi]);
+  const nonMetroKeys = Object.keys(regionData).filter(k => !['서울','인천','경기'].includes(k));
+  const nonMetro = years.map((_, yi) => nonMetroKeys.reduce((sum, k) => sum + regionData[k][yi], 0));
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: years,
+      datasets: [
+        { label: '수도권 (서울+인천+경기)', data: metro, backgroundColor: '#00d4ffcc', borderColor: '#00d4ff', borderWidth: 1, borderRadius: 6 },
+        { label: '비수도권 합계', data: nonMetro, backgroundColor: '#7c3aedcc', borderColor: '#7c3aed', borderWidth: 1, borderRadius: 6 }
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: '#94a3b8' } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#64748b' } },
+        y: { grid: gridStyle, ticks: { color: '#64748b' }, title: { display: true, text: '이용자 수 (천 명)', color: '#64748b' } }
+      }
+    }
+  });
+}
+
+// Insights
+function buildInsights() {
+  const insights = [
+    {
+      icon: '📈',
+      title: '70대 이상 급증',
+      text: '<strong>70대 이상</strong>은 2021년 2,804천 명에서 2025년 4,790천 명으로 <strong>+70.6%</strong> 증가하며 모든 연령대 중 가장 높은 성장률을 기록했습니다. 고령층 디지털 접근성이 꾸준히 개선되고 있음을 보여줍니다.'
+    },
+    {
+      icon: '📉',
+      title: '10대 미만 & 20대 감소',
+      text: '<strong>10대 미만</strong>은 -19.0%, <strong>20대</strong>는 -11.1% 감소했습니다. 저출생으로 인한 인구 구조 변화와 청년 인구 감소가 주된 요인으로 분석됩니다.'
+    },
+    {
+      icon: '🏙️',
+      title: '경기도 독보적 1위',
+      text: '<strong>경기도</strong>는 2025년 13,308천 명으로 전국에서 가장 많은 인터넷 이용자를 보유합니다. 2위 서울(8,745천 명)과 비교해도 약 <strong>1.5배</strong> 차이를 보이며, 5년간 지속적으로 증가했습니다.'
+    },
+    {
+      icon: '🏔️',
+      title: '강원도 눈에 띄는 증가',
+      text: '<strong>강원도</strong>는 2021년 1,222천 명에서 2025년 1,375천 명으로 <strong>+12.5%</strong> 증가했습니다. 인프라 확충과 귀촌 인구 증가가 배경으로 보입니다.'
+    },
+    {
+      icon: '⚖️',
+      title: '수도권 집중 심화',
+      text: '서울·인천·경기의 <strong>수도권 이용자</strong>는 2025년 기준 전체의 약 <strong>45%</strong>를 차지합니다. 인구 집중과 맞물려 디지털 격차도 지역별로 지속되고 있습니다.'
+    },
+    {
+      icon: '👨‍💼',
+      title: '50대가 최다 이용 연령대',
+      text: '<strong>50대</strong>는 2025년 8,615천 명으로 모든 연령 중 최다 이용자를 기록했습니다. 과거 40대가 최대 이용층이었지만, 인구 고령화로 중장년층의 비중이 커지고 있습니다.'
+    }
+  ];
+  const grid = document.getElementById('insightGrid');
+  insights.forEach(ins => {
+    grid.innerHTML += `
+      <div class="insight-card">
+        <div class="insight-icon">${ins.icon}</div>
+        <div class="insight-title">${ins.title}</div>
+        <div class="insight-text">${ins.text}</div>
+      </div>`;
+  });
+}
+
+// Total Users
+function buildTotalStat() {
+  const total = Object.values(regionData).reduce((sum, arr) => sum + arr[4], 0);
+  document.getElementById('totalUsers').textContent = total.toLocaleString();
+}
+
+// ==================== TAB SWITCHING ====================
+function switchTab(name) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ==================== INIT ====================
+window.addEventListener('DOMContentLoaded', () => {
+  buildTotalStat();
+  buildInsights();
+  buildRawTables();
+  buildAgeTable();
+  buildRegionRankTable();
+
+  // Charts
+  buildOverviewRegionChart();
+  buildRegionPieChart();
+  buildOverviewAgeChart();
+  buildRegionAllChart();
+  buildRegionRankChart();
+  buildRegionChangeChart();
+  buildAgeAllChart();
+  buildAgeStackChart();
+  buildAgeGrowthChart();
+  buildElderlyChart();
+  buildMetroChart();
+});
+</script>
+</body>
+</html>
